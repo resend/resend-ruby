@@ -31,7 +31,7 @@ module Resend
           raise ArgumentError, "Either :id or :email must be provided" if contact_identifier.nil?
 
           pagination_params = params.slice(:limit, :after, :before)
-          base_path = "contacts/#{contact_identifier}/topics"
+          base_path = "contacts/#{ERB::Util.url_encode(contact_identifier)}/topics"
           path = Resend::PaginationHelper.build_paginated_path(base_path, pagination_params)
 
           Resend::Request.new(path, {}, "get").perform
@@ -69,7 +69,7 @@ module Resend
           contact_identifier = params[:id] || params[:email]
           raise ArgumentError, "Either :id or :email must be provided" if contact_identifier.nil?
 
-          path = "contacts/#{contact_identifier}/topics"
+          path = "contacts/#{ERB::Util.url_encode(contact_identifier)}/topics"
           body = params[:topics]
 
           Resend::Request.new(path, body, "patch").perform

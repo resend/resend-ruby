@@ -35,7 +35,7 @@ module Resend
         raise ArgumentError, "Missing `id` or `email` field" if params[:id].nil? && params[:email].nil?
 
         audience_id = params[:audience_id]
-        contact_id = params[:id] || params[:email]
+        contact_id = ERB::Util.url_encode(params[:id] || params[:email])
         path = if audience_id
                  "audiences/#{audience_id}/contacts/#{contact_id}"
                else
@@ -98,7 +98,7 @@ module Resend
         raise ArgumentError, "Missing `id` or `email` field" if params[:id].nil? && params[:email].nil?
 
         audience_id = params[:audience_id]
-        contact_id = params[:id] || params[:email]
+        contact_id = ERB::Util.url_encode(params[:id] || params[:email])
         path = if audience_id
                  "audiences/#{audience_id}/contacts/#{contact_id}"
                else
@@ -115,7 +115,7 @@ module Resend
       def update(params)
         raise ArgumentError, "Missing `id` or `email` field" if params[:id].nil? && params[:email].nil?
 
-        contact_id = params[:id] || params[:email]
+        contact_id = ERB::Util.url_encode(params[:id] || params[:email])
         if params[:audience_id]
           path = "audiences/#{params[:audience_id]}/contacts/#{contact_id}"
           # Audience-scoped contacts don't support properties
