@@ -214,7 +214,7 @@ RSpec.describe "Events" do
       Resend::Events.send(params)
     end
 
-    it "should send the Idempotency-Key header" do
+    it "sends the Idempotency-Key header" do
       resp = { object: "event", event: event_name }
       allow(resp).to receive(:body).and_return(resp)
       allow(HTTParty).to receive(:send).and_return(resp)
