@@ -64,6 +64,13 @@ sent_with_email = Resend::Events.send({
 })
 puts "sent event with email: #{sent_with_email[:event]}"
 
+# 9. Send event with an idempotency key
+sent_idempotent = Resend::Events.send(
+  { event: "user.signed_up", email: "test.events@example.com" },
+  options: { idempotency_key: "user.signed_up:test.events@example.com" }
+)
+puts "sent event with idempotency key: #{sent_idempotent[:event]}"
+
 # 9. List events
 events = Resend::Events.list
 puts "total events: #{events[:data].length}, has_more: #{events[:has_more]}"
