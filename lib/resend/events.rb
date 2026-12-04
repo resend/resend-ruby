@@ -32,8 +32,12 @@ module Resend
       end
 
       # https://resend.com/docs/api-reference/events/send-event
-      def send(params = {})
-        Resend::Request.new("events/send", params, "post").perform
+      #
+      # @param params [Hash] the event to send
+      # @param options [Hash] additional options for the request
+      # @option options [String] :idempotency_key Optional idempotency key
+      def send(params = {}, options: {})
+        Resend::Request.new("events/send", params, "post", options: options).perform
       end
 
       # https://resend.com/docs/api-reference/events/list-events
