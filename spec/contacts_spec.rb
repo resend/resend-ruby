@@ -413,4 +413,49 @@ RSpec.describe "Contacts" do
       Resend::Contacts.update(params)
     end
   end
+
+  describe "path encoding" do
+    let(:email) { "a#b@example.com" }
+    let(:encoded) { "contacts/a%23b%40example.com" }
+
+    before do
+      allow_any_instance_of(Resend::Request).to receive(:perform).and_return({})
+    end
+
+    it "should url encode the email when getting a contact" do
+      expect(Resend::Request).to receive(:new).with(encoded, {}, "get").and_call_original
+      Resend::Contacts.get(email: email)
+    end
+
+    it "should url encode the email when removing a contact" do
+      expect(Resend::Request).to receive(:new).with(encoded, {}, "delete").and_call_original
+      Resend::Contacts.remove(email: email)
+    end
+
+    it "should url encode the email when updating a contact" do
+      expect(Resend::Request).to receive(:new).with(encoded, { email: email }, "patch").and_call_original
+      Resend::Contacts.update(email: email)
+    end
+
+    it "should url encode the email in an audience-scoped path" do
+      expect(Resend::Request).to receive(:new).with("audiences/aud_123/#{encoded}", {}, "get").and_call_original
+      Resend::Contacts.get(email: email, audience_id: "aud_123")
+    end
+
+    it "should url encode the email in topics paths" do
+      expect(Resend::Request).to receive(:new).with("#{encoded}/topics", {}, "get").and_call_original
+      Resend::Contacts::Topics.list(email: email)
+
+      expect(Resend::Request).to receive(:new).with("#{encoded}/topics", [], "patch").and_call_original
+      Resend::Contacts::Topics.update(email: email, topics: [])
+    end
+
+    it "should url encode the email in segments paths" do
+      expect(Resend::Request).to receive(:new).with("#{encoded}/segments/seg_123", {}, "post").and_call_original
+      Resend::Contacts::Segments.add(email: email, segment_id: "seg_123")
+
+      expect(Resend::Request).to receive(:new).with("#{encoded}/segments/seg_123", {}, "delete").and_call_original
+      Resend::Contacts::Segments.remove(email: email, segment_id: "seg_123")
+    end
+  end
 end
