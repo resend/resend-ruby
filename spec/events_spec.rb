@@ -213,6 +213,22 @@ RSpec.describe "Events" do
       end
       Resend::Events.send(params)
     end
+
+    it "sends the Idempotency-Key header" do
+      resp = { object: "event", event: event_name }
+      allow(resp).to receive(:body).and_return(resp)
+      allow(HTTParty).to receive(:send).and_return(resp)
+
+      Resend::Events.send({ event: event_name, email: "user@example.com" }, options: { idempotency_key: "evt-1" })
+
+      expect(HTTParty).to have_received(:send).with(
+        :post,
+        "#{Resend::Request::BASE_URL}events/send",
+        hash_including(
+          headers: hash_including("Idempotency-Key" => "evt-1")
+        )
+      )
+    end
   end
 
   describe "list" do

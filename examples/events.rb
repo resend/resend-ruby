@@ -64,11 +64,18 @@ sent_with_email = Resend::Events.send({
 })
 puts "sent event with email: #{sent_with_email[:event]}"
 
-# 9. List events
+# 9. Send event with an idempotency key
+sent_idempotent = Resend::Events.send(
+  { event: "user.signed_up", email: "test.events@example.com" },
+  options: { idempotency_key: "user.signed_up:test.events@example.com" }
+)
+puts "sent event with idempotency key: #{sent_idempotent[:event]}"
+
+# 10. List events
 events = Resend::Events.list
 puts "total events: #{events[:data].length}, has_more: #{events[:has_more]}"
 
-# 10. List events with pagination params
+# 11. List events with pagination params
 paginated = Resend::Events.list({ limit: 5 })
 puts "paginated events (limit 5): #{paginated[:data].length}"
 
@@ -78,14 +85,14 @@ if paginated[:has_more]
   puts "next page: #{more_events[:data].length}"
 end
 
-# 11. Delete event by ID
+# 12. Delete event by ID
 deleted_by_id = Resend::Events.remove(event_id)
 puts "deleted event by ID: #{deleted_by_id[:id]}, deleted: #{deleted_by_id[:deleted]}"
 
-# 12. Delete event by name
+# 13. Delete event by name
 deleted_by_name = Resend::Events.remove("user.signed_up")
 puts "deleted event by name: #{deleted_by_name[:deleted]}"
 
-# 13. Cleanup: delete contact
+# 14. Cleanup: delete contact
 Resend::Contacts.remove({ id: contact_id })
 puts "removed contact: #{contact_id}"
