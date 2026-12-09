@@ -10,10 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Auto-pagination** - New `list_all(params = {})` on `Resend::ApiKeys`, `Resend::Broadcasts`, `Resend::Domains`, `Resend::Segments` (and its `Resend::Audiences` alias) and `Resend::Contacts`. It returns a lazy `Enumerator` over every item, requesting pages with `limit` (the caller's, or 100 by default) and `after` set to the last item's id until `has_more` is false. Accepts the same filters as `list` (`after`/`before` are ignored). API errors are raised from the iteration.
-
-### Deprecated
-
-- Calling `list` without `limit` on `Resend::ApiKeys`, `Resend::Broadcasts`, `Resend::Domains`, `Resend::Segments`/`Resend::Audiences`, and `Resend::Contacts` with `segment_id`/`audience_id` now prints a one-time `[DEPRECATION]` warning per method. From March 9, 2027 the API requires `limit` on these endpoints and returns a 422 error without it. Pass `limit` (1-100), or use `list_all`. Requests are unchanged.
+- **Notice for `list` without `limit`** - From March 9, 2027, calling `list` without `limit` on `Resend::ApiKeys`, `Resend::Broadcasts`, `Resend::Domains`, `Resend::Segments`/`Resend::Audiences`, and `Resend::Contacts` with `segment_id`/`audience_id` returns only the first 100 items plus `has_more`, instead of every item, matching the other list endpoints. These calls now print a one-time `[Resend]` notice per method to stderr. Pass `limit` and page with `after`, or use `list_all`. Requests are unchanged.
 
 ## [1.7.0] - 2026-07-31
 

@@ -257,7 +257,7 @@ RSpec.describe "Pagination" do
     end
   end
 
-  describe "deprecation of list without limit" do
+  describe "notice for list without limit" do
     let(:list_resp) { { "object": "list", "data": [], "has_more": false } }
 
     before do
@@ -273,7 +273,7 @@ RSpec.describe "Pagination" do
       "Segments" => -> { Resend::Segments }
     }.each do |name, resource|
       it "warns once when #{name}.list is called without limit" do
-        expect { resource.call.list }.to output(/\[DEPRECATION\].*without `limit` is deprecated.*list_all/).to_stderr
+        expect { resource.call.list }.to output(/\[Resend\] From March 9, 2027.*without `limit` returns only the first 100 items.*list_all/).to_stderr
         expect { resource.call.list }.not_to output.to_stderr
       end
 

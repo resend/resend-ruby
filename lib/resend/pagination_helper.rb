@@ -42,9 +42,9 @@ module Resend
         return if @warned_missing_limit[method_name]
 
         @warned_missing_limit[method_name] = true
-        warn "[DEPRECATION] Calling #{method_name} without `limit` is deprecated. " \
-             "From March 9, 2027 the API requires `limit` and returns an error without it. " \
-             "Pass `limit` (1-100), or use #{auto_pager} to fetch every item. " \
+        warn "[Resend] From March 9, 2027, calling #{method_name} without `limit` returns only the first " \
+             "100 items (check `has_more`) instead of every item. " \
+             "Pass `limit` and page with `after`, or use #{auto_pager} to fetch every item. " \
              "See https://resend.com/docs/api-reference/pagination"
       end
 

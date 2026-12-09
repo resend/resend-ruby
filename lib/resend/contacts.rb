@@ -64,9 +64,6 @@ module Resend
       # @example List contacts scoped to an audience
       #   Resend::Contacts.list(audience_id: "aud_456", limit: 10)
       #
-      # @note Listing a segment's or audience's contacts without `limit` is deprecated:
-      #   from March 9, 2027 the API requires it. Use {list_all} to iterate every contact.
-      #
       # https://resend.com/docs/api-reference/contacts/list-contacts
       def list(params = {})
         warn_scoped_list_without_limit(params)

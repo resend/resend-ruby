@@ -23,8 +23,6 @@ module Resend
       end
 
       # https://resend.com/docs/api-reference/segments/list-segments
-      # @note Calling without `limit` is deprecated: from March 9, 2027 the API requires it.
-      #   Use {list_all} to iterate every segment.
       def list(params = {})
         Resend::PaginationHelper.warn_missing_limit("Resend::Segments.list", "Resend::Segments.list_all", params)
         path = Resend::PaginationHelper.build_paginated_path("segments", params)
