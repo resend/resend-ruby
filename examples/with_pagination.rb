@@ -72,6 +72,16 @@ else
 end
 puts
 
+# Auto-pagination: list_all returns a lazy Enumerator that fetches pages
+# (limit 100 by default) until has_more is false.
+puts "6. Auto-pagination with list_all:"
+Resend::Domains.list_all.each do |domain|
+  puts "Domain: #{domain['name']}"
+end
+segment_names = Resend::Segments.list_all(limit: 50).map { |segment| segment["name"] }
+puts "Segments: #{segment_names.join(', ')}"
+puts
+
 puts "=== Pagination Parameters ==="
 puts "• limit: Number of items to retrieve (1-100)"
 puts "• after: ID after which to retrieve more items"

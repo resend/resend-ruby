@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Auto-pagination** - New `list_all(params = {})` on `Resend::ApiKeys`, `Resend::Broadcasts`, `Resend::Domains`, `Resend::Segments` (and its `Resend::Audiences` alias) and `Resend::Contacts`. It returns a lazy `Enumerator` over every item, requesting pages with `limit` (the caller's, or 100 by default) and `after` set to the last item's id until `has_more` is false. Accepts the same filters as `list` (`after`/`before` are ignored). API errors are raised from the iteration.
+
+### Deprecated
+
+- Calling `list` without `limit` on `Resend::ApiKeys`, `Resend::Broadcasts`, `Resend::Domains`, `Resend::Segments`/`Resend::Audiences`, and `Resend::Contacts` with `segment_id`/`audience_id` now prints a one-time `[DEPRECATION]` warning per method. From March 9, 2027 the API requires `limit` on these endpoints and returns a 422 error without it. Pass `limit` (1-100), or use `list_all`. Requests are unchanged.
+
 ## [1.7.0] - 2026-07-31
 
 ### Added

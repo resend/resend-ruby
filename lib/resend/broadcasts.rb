@@ -36,9 +36,18 @@ module Resend
       end
 
       # https://resend.com/docs/api-reference/broadcasts/list-broadcasts
+      # @note Calling without `limit` is deprecated: from March 9, 2027 the API requires it.
+      #   Use {list_all} to iterate every broadcast.
       def list(params = {})
+        Resend::PaginationHelper.warn_missing_limit("Resend::Broadcasts.list", "Resend::Broadcasts.list_all", params)
         path = Resend::PaginationHelper.build_paginated_path("broadcasts", params)
         Resend::Request.new(path, {}, "get").perform
+      end
+
+      # Iterates every broadcast, fetching pages of `limit` (default 100) as needed.
+      # @return [Enumerator]
+      def list_all(params = {})
+        Resend::PaginationHelper.auto_paginate(params) { |page_params| list(page_params) }
       end
 
       # https://resend.com/docs/api-reference/broadcasts/list-broadcast-clicked-links

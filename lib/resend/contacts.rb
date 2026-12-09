@@ -64,8 +64,12 @@ module Resend
       # @example List contacts scoped to an audience
       #   Resend::Contacts.list(audience_id: "aud_456", limit: 10)
       #
+      # @note Listing a segment's or audience's contacts without `limit` is deprecated:
+      #   from March 9, 2027 the API requires it. Use {list_all} to iterate every contact.
+      #
       # https://resend.com/docs/api-reference/contacts/list-contacts
       def list(params = {})
+        warn_scoped_list_without_limit(params)
         path = if params[:audience_id]
                  audience_id = params[:audience_id]
                  Resend::PaginationHelper.build_paginated_path("audiences/#{audience_id}/contacts",
@@ -78,6 +82,18 @@ module Resend
                  Resend::PaginationHelper.build_paginated_path("contacts", params)
                end
         Resend::Request.new(path, {}, "get").perform
+      end
+
+      #
+      # Iterates every contact, fetching pages of `limit` (default 100) as needed.
+      # Accepts the same scoping params as {list} (`segment_id`, `audience_id`).
+      #
+      # @example Iterate every contact of a segment
+      #   Resend::Contacts.list_all(segment_id: "seg_456").each { |contact| puts contact["email"] }
+      #
+      # @return [Enumerator]
+      def list_all(params = {})
+        Resend::PaginationHelper.auto_paginate(params) { |page_params| list(page_params) }
       end
 
       #
@@ -125,6 +141,16 @@ module Resend
           payload = params
         end
         Resend::Request.new(path, payload, "patch").perform
+      end
+
+      private
+
+      # Only segment/audience-scoped contact listing will require `limit`
+      def warn_scoped_list_without_limit(params)
+        return unless params[:audience_id] || params[:segment_id]
+
+        Resend::PaginationHelper.warn_missing_limit("Resend::Contacts.list with segment_id/audience_id",
+                                                    "Resend::Contacts.list_all", params)
       end
     end
   end

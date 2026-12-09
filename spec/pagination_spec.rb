@@ -256,4 +256,110 @@ RSpec.describe "Pagination" do
       expect(result[:has_more]).to be false
     end
   end
+
+  describe "deprecation of list without limit" do
+    let(:list_resp) { { "object": "list", "data": [], "has_more": false } }
+
+    before do
+      Resend::PaginationHelper.instance_variable_set(:@warned_missing_limit, nil)
+      allow_any_instance_of(Resend::Request).to receive(:perform).and_return(list_resp)
+    end
+
+    {
+      "ApiKeys" => -> { Resend::ApiKeys },
+      "Audiences" => -> { Resend::Audiences },
+      "Broadcasts" => -> { Resend::Broadcasts },
+      "Domains" => -> { Resend::Domains },
+      "Segments" => -> { Resend::Segments }
+    }.each do |name, resource|
+      it "warns once when #{name}.list is called without limit" do
+        expect { resource.call.list }.to output(/\[DEPRECATION\].*without `limit` is deprecated.*list_all/).to_stderr
+        expect { resource.call.list }.not_to output.to_stderr
+      end
+
+      it "does not warn when #{name}.list is called with limit" do
+        expect { resource.call.list(limit: 10) }.not_to output.to_stderr
+      end
+    end
+
+    it "still sends the request without a limit" do
+      allow(Resend::Request).to receive(:new).and_call_original
+      expect { Resend::Domains.list }.to output.to_stderr
+      expect(Resend::Request).to have_received(:new).with("domains", {}, "get")
+    end
+
+    it "warns when listing a segment's contacts without limit" do
+      expect { Resend::Contacts.list(segment_id: "seg_1") }.to output(/Resend::Contacts.list_all/).to_stderr
+    end
+
+    it "warns when listing an audience's contacts without limit" do
+      expect { Resend::Contacts.list(audience_id: "aud_1") }.to output(/Resend::Contacts.list_all/).to_stderr
+    end
+
+    it "does not warn when listing a segment's contacts with limit" do
+      expect { Resend::Contacts.list(segment_id: "seg_1", limit: 10) }.not_to output.to_stderr
+    end
+
+    it "does not warn for unscoped contacts list" do
+      expect { Resend::Contacts.list }.not_to output.to_stderr
+    end
+  end
+
+  describe "list_all auto-pager" do
+    def stub_pages(pages)
+      paths = []
+      allow(Resend::Request).to receive(:new) do |path, _body, _verb|
+        paths << path
+        instance_double(Resend::Request, perform: pages.fetch(paths.length - 1))
+      end
+      paths
+    end
+
+    it "walks every page passing the last id as after and stops when has_more is false" do
+      paths = stub_pages([
+        { object: "list", has_more: true, data: [{ "id" => "d1" }, { "id" => "d2" }] },
+        { object: "list", has_more: true, data: [{ "id" => "d3" }] },
+        { object: "list", has_more: false, data: [{ "id" => "d4" }] }
+      ])
+
+      ids = Resend::Domains.list_all.map { |d| d["id"] }
+
+      expect(ids).to eq(%w[d1 d2 d3 d4])
+      expect(paths).to eq(["domains?limit=100", "domains?limit=100&after=d2", "domains?limit=100&after=d3"])
+    end
+
+    it "uses the caller's limit, keeps filters, and ignores after/before" do
+      paths = stub_pages([
+        { object: "list", has_more: true, data: [{ "id" => "c1" }] },
+        { object: "list", has_more: false, data: [{ "id" => "c2" }] }
+      ])
+
+      items = Resend::Contacts.list_all(segment_id: "seg_1", limit: 1, after: "x", before: "y").to_a
+
+      expect(items.length).to eq(2)
+      expect(paths).to eq(["segments/seg_1/contacts?limit=1", "segments/seg_1/contacts?limit=1&after=c1"])
+    end
+
+    it "stops after a single page when has_more is false" do
+      paths = stub_pages([{ object: "list", has_more: false, data: [{ "id" => "k1" }] }])
+
+      expect(Resend::ApiKeys.list_all.to_a.length).to eq(1)
+      expect(paths.length).to eq(1)
+    end
+
+    it "is lazy and does not request until iterated" do
+      paths = stub_pages([{ object: "list", has_more: true, data: [{ "id" => "b1" }] }])
+
+      enum = Resend::Broadcasts.list_all
+      expect(paths).to be_empty
+      expect(enum.first["id"]).to eq("b1")
+      expect(paths.length).to eq(1)
+    end
+
+    it "raises API errors from the iteration" do
+      allow(Resend::Request).to receive(:new).and_raise(Resend::Error::InvalidRequestError.new("bad", 422))
+
+      expect { Resend::Segments.list_all.to_a }.to raise_error(Resend::Error::InvalidRequestError)
+    end
+  end
 end

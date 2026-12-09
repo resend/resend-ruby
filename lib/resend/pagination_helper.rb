@@ -3,6 +3,9 @@
 module Resend
   # Helper class for building paginated query strings
   class PaginationHelper
+    # Page size used by auto-pagers when the caller does not pass `limit`
+    DEFAULT_AUTO_PAGE_LIMIT = 100
+
     class << self
       # Builds a paginated path with query parameters
       #
@@ -24,6 +27,57 @@ module Resend
         return base_path if query_string.empty?
 
         "#{base_path}?#{query_string}"
+      end
+
+      # Warns (once per process per method) when a list call is made without `limit`.
+      # The request itself is unchanged.
+      #
+      # @param method_name [String] the list method being called, e.g. "Resend::Domains.list"
+      # @param auto_pager [String] the auto-pager to suggest, e.g. "Resend::Domains.list_all"
+      # @param params [Hash] the params passed to the list call
+      def warn_missing_limit(method_name, auto_pager, params)
+        return unless params.nil? || params[:limit].nil?
+
+        @warned_missing_limit ||= {}
+        return if @warned_missing_limit[method_name]
+
+        @warned_missing_limit[method_name] = true
+        warn "[DEPRECATION] Calling #{method_name} without `limit` is deprecated. " \
+             "From March 9, 2027 the API requires `limit` and returns an error without it. " \
+             "Pass `limit` (1-100), or use #{auto_pager} to fetch every item. " \
+             "See https://resend.com/docs/api-reference/pagination"
+      end
+
+      # Lazily iterates every item of a cursor-paginated list endpoint.
+      #
+      # Requests pages with `limit` (the caller's, or 100 by default), then
+      # `after` = id of the last item of the previous page, until `has_more` is false.
+      # API errors are raised from the iteration, as with any other call.
+      #
+      # @param params [Hash] list params; `after`/`before` are ignored
+      # @yieldparam page_params [Hash] params for the next page request
+      # @yieldreturn [Resend::Response, Hash] the page response
+      # @return [Enumerator] an enumerator over every item
+      def auto_paginate(params = {}, &fetch_page)
+        query = { limit: DEFAULT_AUTO_PAGE_LIMIT }.merge(params.except(:after, :before).compact)
+
+        Enumerator.new do |yielder|
+          loop do
+            page = fetch_page.call(query)
+            data = page[:data] || []
+            data.each { |item| yielder << item }
+            break unless page[:has_more] && !data.empty?
+
+            query = query.merge(after: item_id(data.last))
+          end
+        end
+      end
+
+      private
+
+      # List items have string keys when parsed from JSON; accept symbol keys too.
+      def item_id(item)
+        item[:id] || item["id"]
       end
     end
   end

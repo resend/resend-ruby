@@ -11,9 +11,18 @@ module Resend
       end
 
       # https://resend.com/docs/api-reference/api-keys/list-api-keys
+      # @note Calling without `limit` is deprecated: from March 9, 2027 the API requires it.
+      #   Use {list_all} to iterate every API key.
       def list(params = {})
+        Resend::PaginationHelper.warn_missing_limit("Resend::ApiKeys.list", "Resend::ApiKeys.list_all", params)
         path = Resend::PaginationHelper.build_paginated_path("api-keys", params)
         Resend::Request.new(path, {}, "get").perform
+      end
+
+      # Iterates every API key, fetching pages of `limit` (default 100) as needed.
+      # @return [Enumerator]
+      def list_all(params = {})
+        Resend::PaginationHelper.auto_paginate(params) { |page_params| list(page_params) }
       end
 
       # https://resend.com/docs/api-reference/api-keys/delete-api-key
