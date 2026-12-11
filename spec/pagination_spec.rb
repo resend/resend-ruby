@@ -273,7 +273,7 @@ RSpec.describe "Pagination" do
       "Segments" => -> { Resend::Segments }
     }.each do |name, resource|
       it "warns once when #{name}.list is called without limit" do
-        expect { resource.call.list }.to output(/\[Resend\] From March 9, 2027.*without `limit` returns only the first 100 items.*list_all/).to_stderr
+        expect { resource.call.list }.to output(/\[Resend\] From March 9, 2027.*without `limit` returns only the first 100 items.*page with `after`/).to_stderr
         expect { resource.call.list }.not_to output.to_stderr
       end
 
@@ -293,11 +293,11 @@ RSpec.describe "Pagination" do
     end
 
     it "warns when listing a segment's contacts without limit" do
-      expect { Resend::Contacts.list(segment_id: "seg_1") }.to output(/Resend::Contacts.list_all/).to_stderr
+      expect { Resend::Contacts.list(segment_id: "seg_1") }.to output(/Resend::Contacts.list with segment_id/).to_stderr
     end
 
     it "warns when listing an audience's contacts without limit" do
-      expect { Resend::Contacts.list(audience_id: "aud_1") }.to output(/Resend::Contacts.list_all/).to_stderr
+      expect { Resend::Contacts.list(audience_id: "aud_1") }.to output(/Resend::Contacts.list with segment_id/).to_stderr
     end
 
     it "does not warn when listing a segment's contacts with limit" do
@@ -306,84 +306,6 @@ RSpec.describe "Pagination" do
 
     it "does not warn for unscoped contacts list" do
       expect { Resend::Contacts.list }.not_to output.to_stderr
-    end
-  end
-
-  describe "list_all auto-pager" do
-    def stub_pages(pages)
-      paths = []
-      allow(Resend::Request).to receive(:new) do |path, _body, _verb|
-        paths << path
-        instance_double(Resend::Request, perform: pages.fetch(paths.length - 1))
-      end
-      paths
-    end
-
-    it "walks every page passing the last id as after and stops when has_more is false" do
-      paths = stub_pages([
-        { object: "list", has_more: true, data: [{ "id" => "d1" }, { "id" => "d2" }] },
-        { object: "list", has_more: true, data: [{ "id" => "d3" }] },
-        { object: "list", has_more: false, data: [{ "id" => "d4" }] }
-      ])
-
-      ids = Resend::Domains.list_all.map { |d| d["id"] }
-
-      expect(ids).to eq(%w[d1 d2 d3 d4])
-      expect(paths).to eq(["domains?limit=100", "domains?limit=100&after=d2", "domains?limit=100&after=d3"])
-    end
-
-    it "uses the caller's limit, keeps filters, and ignores after/before" do
-      paths = stub_pages([
-        { object: "list", has_more: true, data: [{ "id" => "c1" }] },
-        { object: "list", has_more: false, data: [{ "id" => "c2" }] }
-      ])
-
-      items = Resend::Contacts.list_all(segment_id: "seg_1", limit: 1, after: "x", before: "y").to_a
-
-      expect(items.length).to eq(2)
-      expect(paths).to eq(["segments/seg_1/contacts?limit=1", "segments/seg_1/contacts?limit=1&after=c1"])
-    end
-
-    it "stops after a single page when has_more is false" do
-      paths = stub_pages([{ object: "list", has_more: false, data: [{ "id" => "k1" }] }])
-
-      expect(Resend::ApiKeys.list_all.to_a.length).to eq(1)
-      expect(paths.length).to eq(1)
-    end
-
-    it "is lazy and does not request until iterated" do
-      paths = stub_pages([{ object: "list", has_more: true, data: [{ "id" => "b1" }] }])
-
-      enum = Resend::Broadcasts.list_all
-      expect(paths).to be_empty
-      expect(enum.first["id"]).to eq("b1")
-      expect(paths.length).to eq(1)
-    end
-
-    it "starts from the first page each time the enumerator is iterated" do
-      page1 = { object: "list", has_more: true, data: [{ "id" => "d1" }] }
-      page2 = { object: "list", has_more: false, data: [{ "id" => "d2" }] }
-      paths = stub_pages([page1, page2, page1, page2])
-
-      enum = Resend::Domains.list_all
-      expect(enum.count).to eq(2)
-      expect(enum.to_a.map { |d| d["id"] }).to eq(%w[d1 d2])
-      expect(paths).to eq(["domains?limit=100", "domains?limit=100&after=d1",
-                           "domains?limit=100", "domains?limit=100&after=d1"])
-    end
-
-    it "accepts string keys and still ignores after/before" do
-      paths = stub_pages([{ object: "list", has_more: false, data: [{ "id" => "d1" }] }])
-
-      Resend::Domains.list_all({ "limit" => 10, "after" => "x" }).to_a
-
-      expect(paths).to eq(["domains?limit=10"])
-    end
-
-    it "raises API errors from the iteration" do
-      allow(Resend::Request).to receive(:new).and_raise(Resend::Error::InvalidRequestError.new("bad", 422))
-
-      expect { Resend::Segments.list_all.to_a }.to raise_error(Resend::Error::InvalidRequestError)
     end
   end
 end

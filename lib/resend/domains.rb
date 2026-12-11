@@ -24,15 +24,9 @@ module Resend
 
       # https://resend.com/docs/api-reference/domains/list-domains
       def list(params = {})
-        Resend::PaginationHelper.warn_missing_limit("Resend::Domains.list", "Resend::Domains.list_all", params)
+        Resend::PaginationHelper.warn_missing_limit("Resend::Domains.list", params)
         path = Resend::PaginationHelper.build_paginated_path("domains", params)
         Resend::Request.new(path, {}, "get").perform
-      end
-
-      # Iterates every domain, fetching pages of `limit` (default 100) as needed.
-      # @return [Enumerator]
-      def list_all(params = {})
-        Resend::PaginationHelper.auto_paginate(params) { |page_params| list(page_params) }
       end
 
       # https://resend.com/docs/api-reference/domains/delete-domain

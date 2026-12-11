@@ -82,18 +82,6 @@ module Resend
       end
 
       #
-      # Iterates every contact, fetching pages of `limit` (default 100) as needed.
-      # Accepts the same scoping params as {list} (`segment_id`, `audience_id`).
-      #
-      # @example Iterate every contact of a segment
-      #   Resend::Contacts.list_all(segment_id: "seg_456").each { |contact| puts contact["email"] }
-      #
-      # @return [Enumerator]
-      def list_all(params = {})
-        Resend::PaginationHelper.auto_paginate(params) { |page_params| list(page_params) }
-      end
-
-      #
       # Remove a contact
       #
       # @param params [Hash] the parameters
@@ -142,12 +130,11 @@ module Resend
 
       private
 
-      # Only segment/audience-scoped contact listing will require `limit`
+      # Only segment/audience-scoped contact listing changes its default page size
       def warn_scoped_list_without_limit(params)
         return unless params[:audience_id] || params[:segment_id]
 
-        Resend::PaginationHelper.warn_missing_limit("Resend::Contacts.list with segment_id/audience_id",
-                                                    "Resend::Contacts.list_all", params)
+        Resend::PaginationHelper.warn_missing_limit("Resend::Contacts.list with segment_id/audience_id", params)
       end
     end
   end
