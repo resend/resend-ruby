@@ -273,6 +273,72 @@ RSpec.describe "Domains" do
     end
   end
 
+  describe "get domain connect link" do
+    before do
+      Resend.configure do |config|
+        config.api_key = "re_123"
+      end
+    end
+
+    let(:domain_id) { "d91cd9bd-1176-453e-8fc1-35364d380206" }
+
+    it "returns the links for a supported DNS provider" do
+      resp = {
+        "object": "connect_link",
+        "supported": true,
+        "dns_provider": "cloudflare",
+        "links": [
+          {
+            "purpose" => "mail",
+            "url" => "https://dash.cloudflare.com/domainconnect/v2/domainTemplates/providers/resend.com/services/mail-send-and-receive-hybrid/apply?domain=example.com"
+          }
+        ]
+      }
+      allow(resp).to receive(:body).and_return(resp)
+      expect(HTTParty).to receive(:send)
+        .with(:get, "#{Resend::Request::BASE_URL}domains/#{domain_id}/connect-link", hash_excluding(:body, :query))
+        .and_return(resp)
+
+      connect_link = Resend::Domains.get_connect_link(domain_id)
+
+      expect(connect_link[:object]).to eql("connect_link")
+      expect(connect_link[:supported]).to be true
+      expect(connect_link[:dns_provider]).to eql("cloudflare")
+      expect(connect_link[:links].length).to eql(1)
+      expect(connect_link[:links].first["purpose"]).to eql("mail")
+      expect(connect_link[:links].first["url"]).to start_with("https://dash.cloudflare.com/domainconnect/")
+    end
+
+    it "returns no links for an unsupported DNS provider" do
+      resp = {
+        "object": "connect_link",
+        "supported": false
+      }
+      allow(resp).to receive(:body).and_return(resp)
+      allow(HTTParty).to receive(:send).and_return(resp)
+
+      connect_link = Resend::Domains.get_connect_link(domain_id)
+
+      expect(connect_link[:object]).to eql("connect_link")
+      expect(connect_link[:supported]).to be false
+      expect(connect_link).not_to have_key(:dns_provider)
+      expect(connect_link).not_to have_key(:links)
+    end
+
+    it "raises when the domain is not found" do
+      resp = {
+        "name" => "not_found",
+        "message" => "Domain not found",
+        "statusCode" => 404
+      }
+      allow(resp).to receive(:body).and_return(resp)
+      allow(HTTParty).to receive(:send).and_return(resp)
+
+      expect { Resend::Domains.get_connect_link("1234") }
+        .to raise_error(Resend::Error::NotFoundError, /Domain not found/)
+    end
+  end
+
   describe "verify domain" do
     before do
       Resend.configure do |config|
