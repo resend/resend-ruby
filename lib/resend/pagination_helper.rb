@@ -36,7 +36,7 @@ module Resend
       # @param auto_pager [String] the auto-pager to suggest, e.g. "Resend::Domains.list_all"
       # @param params [Hash] the params passed to the list call
       def warn_missing_limit(method_name, auto_pager, params)
-        return unless params.nil? || params[:limit].nil?
+        return unless params.nil? || params.transform_keys(&:to_sym)[:limit].nil?
 
         @warned_missing_limit ||= {}
         return if @warned_missing_limit[method_name]
@@ -59,9 +59,10 @@ module Resend
       # @yieldreturn [Resend::Response, Hash] the page response
       # @return [Enumerator] an enumerator over every item
       def auto_paginate(params = {}, &fetch_page)
-        query = { limit: DEFAULT_AUTO_PAGE_LIMIT }.merge(params.except(:after, :before).compact)
+        first_query = first_page_query(params)
 
         Enumerator.new do |yielder|
+          query = first_query
           loop do
             page = fetch_page.call(query)
             data = page[:data] || []
@@ -74,6 +75,12 @@ module Resend
       end
 
       private
+
+      # Symbolizes keys, drops cursors, and applies the default page size.
+      def first_page_query(params)
+        params = (params || {}).transform_keys(&:to_sym)
+        { limit: DEFAULT_AUTO_PAGE_LIMIT }.merge(params.except(:after, :before).compact)
+      end
 
       # List items have string keys when parsed from JSON; accept symbol keys too.
       def item_id(item)

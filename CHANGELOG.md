@@ -152,6 +152,7 @@ Resend::Segments.remove("segment_123")
 
 - Remove deprecated `send_email` method from `Resend::Emails` module (use `Resend::Emails.send` instead)
 
+[Unreleased]: https://github.com/resend/resend-ruby/compare/v1.23.0...HEAD
 [1.7.0]: https://github.com/resend/resend-ruby/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/resend/resend-ruby/compare/v1.5.0...v1.6.0
 [1.0.0]: https://github.com/resend/resend-ruby/compare/v0.26.0...v1.0.0

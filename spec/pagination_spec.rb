@@ -282,6 +282,10 @@ RSpec.describe "Pagination" do
       end
     end
 
+    it "does not warn when limit is passed with a string key" do
+      expect { Resend::Domains.list({ "limit" => 10 }) }.not_to output.to_stderr
+    end
+
     it "still sends the request without a limit" do
       allow(Resend::Request).to receive(:new).and_call_original
       expect { Resend::Domains.list }.to output.to_stderr
@@ -354,6 +358,26 @@ RSpec.describe "Pagination" do
       expect(paths).to be_empty
       expect(enum.first["id"]).to eq("b1")
       expect(paths.length).to eq(1)
+    end
+
+    it "starts from the first page each time the enumerator is iterated" do
+      page1 = { object: "list", has_more: true, data: [{ "id" => "d1" }] }
+      page2 = { object: "list", has_more: false, data: [{ "id" => "d2" }] }
+      paths = stub_pages([page1, page2, page1, page2])
+
+      enum = Resend::Domains.list_all
+      expect(enum.count).to eq(2)
+      expect(enum.to_a.map { |d| d["id"] }).to eq(%w[d1 d2])
+      expect(paths).to eq(["domains?limit=100", "domains?limit=100&after=d1",
+                           "domains?limit=100", "domains?limit=100&after=d1"])
+    end
+
+    it "accepts string keys and still ignores after/before" do
+      paths = stub_pages([{ object: "list", has_more: false, data: [{ "id" => "d1" }] }])
+
+      Resend::Domains.list_all({ "limit" => 10, "after" => "x" }).to_a
+
+      expect(paths).to eq(["domains?limit=10"])
     end
 
     it "raises API errors from the iteration" do
