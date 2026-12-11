@@ -24,6 +24,7 @@ module Resend
 
       # https://resend.com/docs/api-reference/domains/list-domains
       def list(params = {})
+        Resend::PaginationHelper.warn_missing_limit("Resend::Domains.list", params)
         path = Resend::PaginationHelper.build_paginated_path("domains", params)
         Resend::Request.new(path, {}, "get").perform
       end

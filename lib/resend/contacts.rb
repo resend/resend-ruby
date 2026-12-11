@@ -66,6 +66,7 @@ module Resend
       #
       # https://resend.com/docs/api-reference/contacts/list-contacts
       def list(params = {})
+        warn_scoped_list_without_limit(params)
         path = if params[:audience_id]
                  audience_id = params[:audience_id]
                  Resend::PaginationHelper.build_paginated_path("audiences/#{audience_id}/contacts",
@@ -125,6 +126,15 @@ module Resend
           payload = params
         end
         Resend::Request.new(path, payload, "patch").perform
+      end
+
+      private
+
+      # Only segment/audience-scoped contact listing changes its default page size
+      def warn_scoped_list_without_limit(params)
+        return unless params[:audience_id] || params[:segment_id]
+
+        Resend::PaginationHelper.warn_missing_limit("Resend::Contacts.list with segment_id/audience_id", params)
       end
     end
   end

@@ -16,7 +16,7 @@ def example
   Resend::Segments.get(segment[:id])
   puts "retrieved segment id: #{segment[:id]}"
 
-  segments = Resend::Segments.list
+  segments = Resend::Segments.list({ limit: 10 })
   puts segments
 
   # Example with pagination

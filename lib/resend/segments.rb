@@ -24,6 +24,7 @@ module Resend
 
       # https://resend.com/docs/api-reference/segments/list-segments
       def list(params = {})
+        Resend::PaginationHelper.warn_missing_limit("Resend::Segments.list", params)
         path = Resend::PaginationHelper.build_paginated_path("segments", params)
         Resend::Request.new(path, {}, "get").perform
       end

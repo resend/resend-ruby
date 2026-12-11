@@ -25,6 +25,24 @@ module Resend
 
         "#{base_path}?#{query_string}"
       end
+
+      # Warns (once per process per method) when a list call is made without `limit`.
+      # The request itself is unchanged.
+      #
+      # @param method_name [String] the list method being called, e.g. "Resend::Domains.list"
+      # @param params [Hash] the params passed to the list call
+      def warn_missing_limit(method_name, params)
+        return unless params.nil? || params.transform_keys(&:to_sym)[:limit].nil?
+
+        @warned_missing_limit ||= {}
+        return if @warned_missing_limit[method_name]
+
+        @warned_missing_limit[method_name] = true
+        warn "[Resend] From March 9, 2027, calling #{method_name} without `limit` returns only the first " \
+             "100 items (check `has_more`) instead of every item. " \
+             "Pass `limit` and page with `after`. " \
+             "See https://resend.com/docs/api-reference/pagination"
+      end
     end
   end
 end

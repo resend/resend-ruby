@@ -256,4 +256,56 @@ RSpec.describe "Pagination" do
       expect(result[:has_more]).to be false
     end
   end
+
+  describe "notice for list without limit" do
+    let(:list_resp) { { "object": "list", "data": [], "has_more": false } }
+
+    before do
+      Resend::PaginationHelper.instance_variable_set(:@warned_missing_limit, nil)
+      allow_any_instance_of(Resend::Request).to receive(:perform).and_return(list_resp)
+    end
+
+    {
+      "ApiKeys" => -> { Resend::ApiKeys },
+      "Audiences" => -> { Resend::Audiences },
+      "Broadcasts" => -> { Resend::Broadcasts },
+      "Domains" => -> { Resend::Domains },
+      "Segments" => -> { Resend::Segments }
+    }.each do |name, resource|
+      it "warns once when #{name}.list is called without limit" do
+        expect { resource.call.list }.to output(/\[Resend\] From March 9, 2027.*without `limit` returns only the first 100 items.*page with `after`/).to_stderr
+        expect { resource.call.list }.not_to output.to_stderr
+      end
+
+      it "does not warn when #{name}.list is called with limit" do
+        expect { resource.call.list(limit: 10) }.not_to output.to_stderr
+      end
+    end
+
+    it "does not warn when limit is passed with a string key" do
+      expect { Resend::Domains.list({ "limit" => 10 }) }.not_to output.to_stderr
+    end
+
+    it "still sends the request without a limit" do
+      allow(Resend::Request).to receive(:new).and_call_original
+      expect { Resend::Domains.list }.to output.to_stderr
+      expect(Resend::Request).to have_received(:new).with("domains", {}, "get")
+    end
+
+    it "warns when listing a segment's contacts without limit" do
+      expect { Resend::Contacts.list(segment_id: "seg_1") }.to output(/Resend::Contacts.list with segment_id/).to_stderr
+    end
+
+    it "warns when listing an audience's contacts without limit" do
+      expect { Resend::Contacts.list(audience_id: "aud_1") }.to output(/Resend::Contacts.list with segment_id/).to_stderr
+    end
+
+    it "does not warn when listing a segment's contacts with limit" do
+      expect { Resend::Contacts.list(segment_id: "seg_1", limit: 10) }.not_to output.to_stderr
+    end
+
+    it "does not warn for unscoped contacts list" do
+      expect { Resend::Contacts.list }.not_to output.to_stderr
+    end
+  end
 end

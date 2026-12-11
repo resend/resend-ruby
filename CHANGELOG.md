@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Notice for `list` without `limit`** - From March 9, 2027, calling `list` without `limit` on `Resend::ApiKeys`, `Resend::Broadcasts`, `Resend::Domains`, `Resend::Segments`/`Resend::Audiences`, and `Resend::Contacts` with `segment_id`/`audience_id` returns only the first 100 items plus `has_more`, instead of every item, matching the other list endpoints. These calls now print a one-time `[Resend]` notice per method to stderr. Pass `limit` and page with `after`. Requests are unchanged.
+
 ## [1.7.0] - 2026-07-31
 
 ### Added
@@ -145,6 +151,7 @@ Resend::Segments.remove("segment_123")
 
 - Remove deprecated `send_email` method from `Resend::Emails` module (use `Resend::Emails.send` instead)
 
+[Unreleased]: https://github.com/resend/resend-ruby/compare/v1.23.0...HEAD
 [1.7.0]: https://github.com/resend/resend-ruby/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/resend/resend-ruby/compare/v1.5.0...v1.6.0
 [1.0.0]: https://github.com/resend/resend-ruby/compare/v0.26.0...v1.0.0
