@@ -34,6 +34,12 @@ module Resend
         Resend::Request.new(path, {}, "delete").perform
       end
 
+      # https://resend.com/docs/api-reference/domains/get-domain-connect-link
+      def get_connect_link(domain_id = "")
+        path = "domains/#{domain_id}/connect-link"
+        Resend::Request.new(path, {}, "get").perform
+      end
+
       # Triggers domain verification. Pass `scope: ["forge"]` to re-check only
       # the Forge record; without a scope the whole domain is verified.
       #
