@@ -39,7 +39,7 @@ module Resend
 
         @warned_missing_limit[method_name] = true
         warn "[Resend] From March 9, 2027, calling #{method_name} without `limit` returns only the first " \
-             "100 items (check `has_more`) instead of every item. " \
+             "20 items (check `has_more`) instead of every item. " \
              "Pass `limit` and page with `after`. " \
              "See https://resend.com/docs/api-reference/pagination"
       end

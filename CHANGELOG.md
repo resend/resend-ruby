@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Notice for `list` without `limit`** - From March 9, 2027, calling `list` without `limit` on `Resend::ApiKeys`, `Resend::Broadcasts`, `Resend::Domains`, `Resend::Segments`/`Resend::Audiences`, and `Resend::Contacts` with `segment_id`/`audience_id` returns only the first 100 items plus `has_more`, instead of every item, matching the other list endpoints. These calls now print a one-time `[Resend]` notice per method to stderr. Pass `limit` and page with `after`. Requests are unchanged.
+- **Notice for `list` without `limit`** - From March 9, 2027, calling `list` without `limit` on `Resend::ApiKeys`, `Resend::Broadcasts`, `Resend::Domains`, `Resend::Segments`/`Resend::Audiences`, and `Resend::Contacts` with `segment_id`/`audience_id` returns only the first 20 items plus `has_more`, instead of every item, matching the other list endpoints. These calls now print a one-time `[Resend]` notice per method to stderr. Pass `limit` and page with `after`. Requests are unchanged.
 
 ## [1.7.0] - 2026-07-31
 

@@ -273,7 +273,7 @@ RSpec.describe "Pagination" do
       "Segments" => -> { Resend::Segments }
     }.each do |name, resource|
       it "warns once when #{name}.list is called without limit" do
-        expect { resource.call.list }.to output(/\[Resend\] From March 9, 2027.*without `limit` returns only the first 100 items.*page with `after`/).to_stderr
+        expect { resource.call.list }.to output(/\[Resend\] From March 9, 2027.*without `limit` returns only the first 20 items.*page with `after`/).to_stderr
         expect { resource.call.list }.not_to output.to_stderr
       end
 
