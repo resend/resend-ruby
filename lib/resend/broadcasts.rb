@@ -37,6 +37,7 @@ module Resend
 
       # https://resend.com/docs/api-reference/broadcasts/list-broadcasts
       def list(params = {})
+        Resend::PaginationHelper.warn_missing_limit("Resend::Broadcasts.list", params)
         path = Resend::PaginationHelper.build_paginated_path("broadcasts", params)
         Resend::Request.new(path, {}, "get").perform
       end

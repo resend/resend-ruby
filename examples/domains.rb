@@ -64,7 +64,7 @@ def update
 end
 
 def list
-  domains = Resend::Domains.list
+  domains = Resend::Domains.list({ limit: 10 })
   puts domains
 
   # Example with pagination

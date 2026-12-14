@@ -12,6 +12,7 @@ module Resend
 
       # https://resend.com/docs/api-reference/api-keys/list-api-keys
       def list(params = {})
+        Resend::PaginationHelper.warn_missing_limit("Resend::ApiKeys.list", params)
         path = Resend::PaginationHelper.build_paginated_path("api-keys", params)
         Resend::Request.new(path, {}, "get").perform
       end
