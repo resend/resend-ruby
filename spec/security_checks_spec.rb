@@ -8,7 +8,7 @@ RSpec.describe "Security Checks" do
   end
 
   describe "list" do
-    it "should list security checks" do
+    it "lists security checks" do
       resp = {
         "object": "list",
         "has_more": false,
@@ -41,7 +41,7 @@ RSpec.describe "Security Checks" do
   end
 
   describe "get" do
-    it "should get a security check" do
+    it "gets a security check" do
       resp = {
         "object": "security_check",
         "id": "api_keys.recently_used",
@@ -55,19 +55,19 @@ RSpec.describe "Security Checks" do
       expect(check[:id]).to eql("api_keys.recently_used")
     end
 
-    it "should escape the id" do
+    it "escapes the id" do
       expect(Resend::Request).to receive(:new).with("security-checks/a%2Fb%3Fc", {}, "get").and_call_original
       allow_any_instance_of(Resend::Request).to receive(:perform).and_return({})
       Resend::SecurityChecks.get("a/b?c")
     end
 
-    it "should raise when the id is empty" do
+    it "raises when the id is empty" do
       expect { Resend::SecurityChecks.get("") }.to raise_error(ArgumentError)
     end
   end
 
   describe "recheck" do
-    it "should post to the recheck endpoint" do
+    it "posts to the recheck endpoint" do
       expect(Resend::Request).to receive(:new).with("security-checks/recheck", {}, "post").and_call_original
       allow_any_instance_of(Resend::Request).to receive(:perform).and_return({ "object": "security_check_recheck" })
       resp = Resend::SecurityChecks.recheck
