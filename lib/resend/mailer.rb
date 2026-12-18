@@ -14,7 +14,7 @@ module Resend
       cc bcc
       from reply-to to subject mime-version
       html text
-      content-type content-transfer-encoding tags scheduled_at
+      content-type content-transfer-encoding tags scheduled_at scheduled-at
       headers options
     ].freeze
 
@@ -57,8 +57,7 @@ module Resend
         subject: mail.subject
       }
       params.merge!(get_addons(mail))
-      params.merge!(get_headers(mail))
-      params.merge!(get_tags(mail))
+      params.merge!(get_headers(mail), get_tags(mail), get_scheduled_at(mail))
       params[:attachments] = get_attachments(mail) if mail.attachments.present?
       params.merge!(get_contents(mail))
       params
@@ -152,6 +151,19 @@ module Resend
     def get_tags(mail)
       params = {}
       params[:tags] = mail[:tags].unparsed_value if mail[:tags].present?
+      params
+    end
+
+    #
+    # Add scheduled_at field
+    #
+    # @param Mail mail Rails Mail object
+    #
+    # @return Hash hash with scheduled_at param
+    #
+    def get_scheduled_at(mail)
+      params = {}
+      params[:scheduled_at] = mail[:scheduled_at].unparsed_value if mail[:scheduled_at].present?
       params
     end
 

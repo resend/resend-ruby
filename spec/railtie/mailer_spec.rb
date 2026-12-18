@@ -84,6 +84,12 @@ class TestMailer < ActionMailer::Base
     end
   end
 
+  def with_scheduled_at(to, subject)
+    mail(to: to, subject: subject, scheduled_at: "2026-12-20T12:00:00Z") do |format|
+      format.text { render plain: "txt" }
+    end
+  end
+
   def with_options_hash
     headers = {
       "X-Entity-Ref-ID": "123",
@@ -228,5 +234,18 @@ RSpec.describe "Resend::Mailer" do
     body = @mailer.build_resend_params(message)
     headers = body[:headers] || {}
     expect(headers).not_to have_key("Content-Transfer-Encoding")
+  end
+
+  it "sends scheduled_at as a top-level param" do
+    message = TestMailer.with_scheduled_at("test@example.org", "Test!")
+    body = @mailer.build_resend_params(message)
+    expect(body[:scheduled_at]).to eql("2026-12-20T12:00:00Z")
+    expect(body[:headers]).to be nil
+  end
+
+  it "does not set scheduled_at when the message is not scheduled" do
+    message = TestMailer.text_only("test@example.org", "Test!")
+    body = @mailer.build_resend_params(message)
+    expect(body).not_to have_key(:scheduled_at)
   end
 end
