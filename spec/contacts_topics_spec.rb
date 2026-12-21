@@ -108,4 +108,24 @@ RSpec.describe "Contacts::Topics" do
       }.to raise_error(ArgumentError, "Either :id or :email must be provided")
     end
   end
+
+  describe "contact identifiers in paths" do
+    {
+      "a#b@example.com" => "a%23b%40example.com",
+      "user%domain.com@gtempaccount.com" => "user%25domain.com%40gtempaccount.com"
+    }.each do |email, encoded|
+      it "encodes #{email} when listing topics" do
+        expect(Resend::Request).to receive(:new)
+          .with("contacts/#{encoded}/topics", {}, "get").and_return(double("req", perform: {}))
+        Resend::Contacts::Topics.list(email: email)
+      end
+
+      it "encodes #{email} when updating topics" do
+        topics = [{ id: topic_id, subscription: "opt_in" }]
+        expect(Resend::Request).to receive(:new)
+          .with("contacts/#{encoded}/topics", topics, "patch").and_return(double("req", perform: {}))
+        Resend::Contacts::Topics.update(email: email, topics: topics)
+      end
+    end
+  end
 end
