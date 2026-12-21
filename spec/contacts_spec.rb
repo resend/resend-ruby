@@ -413,4 +413,51 @@ RSpec.describe "Contacts" do
       Resend::Contacts.update(params)
     end
   end
+
+  describe "contact identifiers in paths" do
+    before do
+      Resend.configure do |config|
+        config.api_key = "re_123"
+      end
+    end
+
+    def expect_path(path, verb)
+      expect(Resend::Request).to receive(:new).with(path, anything, verb).and_return(double("req", perform: {}))
+    end
+
+    {
+      "a#b@example.com" => "a%23b%40example.com",
+      "user%domain.com@gtempaccount.com" => "user%25domain.com%40gtempaccount.com"
+    }.each do |email, encoded|
+      it "encodes #{email} when getting a contact" do
+        expect_path("contacts/#{encoded}", "get")
+        Resend::Contacts.get(email: email)
+      end
+
+      it "encodes #{email} when getting an audience-scoped contact" do
+        expect_path("audiences/aud_123/contacts/#{encoded}", "get")
+        Resend::Contacts.get(id: email, audience_id: "aud_123")
+      end
+
+      it "encodes #{email} when updating a contact" do
+        expect_path("contacts/#{encoded}", "patch")
+        Resend::Contacts.update(email: email, first_name: "Ada")
+      end
+
+      it "encodes #{email} when updating an audience-scoped contact" do
+        expect_path("audiences/aud_123/contacts/#{encoded}", "patch")
+        Resend::Contacts.update(email: email, audience_id: "aud_123", first_name: "Ada")
+      end
+
+      it "encodes #{email} when removing a contact" do
+        expect_path("contacts/#{encoded}", "delete")
+        Resend::Contacts.remove(email: email)
+      end
+
+      it "encodes #{email} when removing an audience-scoped contact" do
+        expect_path("audiences/aud_123/contacts/#{encoded}", "delete")
+        Resend::Contacts.remove(id: email, audience_id: "aud_123")
+      end
+    end
+  end
 end

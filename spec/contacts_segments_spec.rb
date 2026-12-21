@@ -158,4 +158,30 @@ RSpec.describe "Contacts::Segments" do
       }.to raise_error(ArgumentError, "segment_id is required")
     end
   end
+
+  describe "contact identifiers in paths" do
+    {
+      "a#b@example.com" => "a%23b%40example.com",
+      "user%domain.com@gtempaccount.com" => "user%25domain.com%40gtempaccount.com"
+    }.each do |email, encoded|
+      it "encodes #{email} when listing segments" do
+        expect(Resend::Request).to receive(:new)
+          .with(a_string_starting_with("contacts/#{encoded}/segments"), {}, "get")
+          .and_return(double("req", perform: {}))
+        Resend::Contacts::Segments.list(email: email)
+      end
+
+      it "encodes #{email} when adding to a segment" do
+        expect(Resend::Request).to receive(:new)
+          .with("contacts/#{encoded}/segments/#{segment_id}", {}, "post").and_return(double("req", perform: {}))
+        Resend::Contacts::Segments.add(email: email, segment_id: segment_id)
+      end
+
+      it "encodes #{email} when removing from a segment" do
+        expect(Resend::Request).to receive(:new)
+          .with("contacts/#{encoded}/segments/#{segment_id}", {}, "delete").and_return(double("req", perform: {}))
+        Resend::Contacts::Segments.remove(email: email, segment_id: segment_id)
+      end
+    end
+  end
 end

@@ -37,9 +37,9 @@ module Resend
         audience_id = params[:audience_id]
         contact_id = params[:id] || params[:email]
         path = if audience_id
-                 "audiences/#{audience_id}/contacts/#{contact_id}"
+                 "audiences/#{audience_id}/contacts/#{ERB::Util.url_encode(contact_id)}"
                else
-                 "contacts/#{contact_id}"
+                 "contacts/#{ERB::Util.url_encode(contact_id)}"
                end
         Resend::Request.new(path, {}, "get").perform
       end
@@ -100,9 +100,9 @@ module Resend
         audience_id = params[:audience_id]
         contact_id = params[:id] || params[:email]
         path = if audience_id
-                 "audiences/#{audience_id}/contacts/#{contact_id}"
+                 "audiences/#{audience_id}/contacts/#{ERB::Util.url_encode(contact_id)}"
                else
-                 "contacts/#{contact_id}"
+                 "contacts/#{ERB::Util.url_encode(contact_id)}"
                end
         Resend::Request.new(path, {}, "delete").perform
       end
@@ -117,11 +117,11 @@ module Resend
 
         contact_id = params[:id] || params[:email]
         if params[:audience_id]
-          path = "audiences/#{params[:audience_id]}/contacts/#{contact_id}"
+          path = "audiences/#{params[:audience_id]}/contacts/#{ERB::Util.url_encode(contact_id)}"
           # Audience-scoped contacts don't support properties
           payload = params.reject { |key, _| key == :properties }
         else
-          path = "contacts/#{contact_id}"
+          path = "contacts/#{ERB::Util.url_encode(contact_id)}"
           payload = params
         end
         Resend::Request.new(path, payload, "patch").perform

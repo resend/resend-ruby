@@ -20,7 +20,7 @@ module Resend
           raise ArgumentError, "contact_id or email is required" if params[:contact_id].nil? && params[:email].nil?
 
           identifier = params[:contact_id] || params[:email]
-          base_path = "contacts/#{identifier}/segments"
+          base_path = "contacts/#{ERB::Util.url_encode(identifier)}/segments"
           path = Resend::PaginationHelper.build_paginated_path(base_path, params)
           Resend::Request.new(path, {}, "get").perform
         end
@@ -39,7 +39,7 @@ module Resend
           raise ArgumentError, "segment_id is required" if params[:segment_id].nil?
 
           identifier = params[:contact_id] || params[:email]
-          path = "contacts/#{identifier}/segments/#{params[:segment_id]}"
+          path = "contacts/#{ERB::Util.url_encode(identifier)}/segments/#{params[:segment_id]}"
           Resend::Request.new(path, {}, "post").perform
         end
 
@@ -57,7 +57,7 @@ module Resend
           raise ArgumentError, "segment_id is required" if params[:segment_id].nil?
 
           identifier = params[:contact_id] || params[:email]
-          path = "contacts/#{identifier}/segments/#{params[:segment_id]}"
+          path = "contacts/#{ERB::Util.url_encode(identifier)}/segments/#{params[:segment_id]}"
           Resend::Request.new(path, {}, "delete").perform
         end
       end
