@@ -235,6 +235,7 @@ module Resend
           content: part.body.decoded.bytes
         }
 
+        attachment[:content_type] = part.mime_type if part.mime_type.present?
         # Rails uses the auto generated cid for inline attachments
         attachment[:content_id] = part.cid if part.inline?
         attachments.append(attachment)

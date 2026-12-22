@@ -73,6 +73,16 @@ class TestMailer < ActionMailer::Base
     end
   end
 
+  def with_custom_mime_type_attachment(to, subject)
+    attachments['invite.ics'] = {
+      :content => "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n",
+      :mime_type => 'text/calendar',
+    }
+    mail(to: to, subject: subject) do |format|
+      format.text { render plain: "txt" }
+    end
+  end
+
   def with_inline_attachment(to, subject)
     attachments.inline['logo.png'] = {
       :content => File.read('resources/logo.png'),
@@ -153,7 +163,16 @@ RSpec.describe "Resend::Mailer" do
     expect(body[:attachments].length).to eql(1)
     expect(body[:attachments].first[:filename]).to eql("invoice.pdf")
     expect(body[:attachments].first[:content].length > 0).to be true
+    expect(body[:attachments].first[:content_type]).to eql("application/pdf")
     expect(body[:attachments].first[:content_id]).to be_nil
+  end
+
+  it "passes attachment mime_type as content_type" do
+    message = TestMailer.with_custom_mime_type_attachment("test@example.org", "Test!")
+    body = @mailer.build_resend_params(message)
+    expect(body[:attachments].length).to eql(1)
+    expect(body[:attachments].first[:filename]).to eql("invite.ics")
+    expect(body[:attachments].first[:content_type]).to eql("text/calendar")
   end
 
   it "properly creates a html text with inline attachments msg" do
