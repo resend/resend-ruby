@@ -287,6 +287,7 @@ module Resend
       # Decode the signing secret (strip whsec_ prefix and base64 decode)
       def decode_secret(webhook_secret)
         secret = webhook_secret.sub(/^whsec_/, "")
+        validate_webhook_secret(secret)
         Base64.strict_decode64(secret)
       rescue ArgumentError => e
         raise "Failed to decode webhook secret: #{e.message}"

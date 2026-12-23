@@ -546,6 +546,24 @@ RSpec.describe "Webhooks" do
         )
       }.to raise_error(/Failed to decode webhook secret/)
     end
+
+    ["", "whsec_", "   ", "whsec_   ", "whsec_!!!", "whsec_=="].each do |secret|
+      it "should reject a payload signed with an empty key when the secret is #{secret.inspect}" do
+        signature = generate_test_signature("", msg_id, timestamp, payload)
+
+        expect {
+          Resend::Webhooks.verify(
+            payload: payload,
+            headers: {
+              svix_id: msg_id,
+              svix_timestamp: timestamp,
+              svix_signature: signature
+            },
+            webhook_secret: secret
+          )
+        }.to raise_error(RuntimeError)
+      end
+    end
   end
 
 end
