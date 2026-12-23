@@ -24,7 +24,11 @@ gem 'resend'
 
 ## Setup
 
-First, you need to get an API key, which is available in the [Resend Dashboard](https://resend.com).
+[Create an API key](https://resend.com/api-keys) and set `RESEND_API_KEY` in your server's environment before starting your app. Keep the key out of source code.
+
+```sh
+export RESEND_API_KEY="re_xxxxxxxxx"
+```
 
 ```ruby
 require "resend"
@@ -80,11 +84,13 @@ This gem can be used as an ActionMailer delivery method, add this to your `confi
 config.action_mailer.delivery_method = :resend
 ```
 
-Create or update your mailer initializer file and replace the placeholder with your Resend API Key.
+Create or update your mailer initializer file to read your Resend API key from private configuration, such as the `RESEND_API_KEY` environment variable or your encrypted credentials (`bin/rails credentials:edit`).
 
 ```rb
 # /config/initializers/resend.rb
-Resend.api_key = "re_123456"
+Resend.api_key = ENV["RESEND_API_KEY"]
+# or, from encrypted credentials:
+# Resend.api_key = Rails.application.credentials.dig(:resend, :api_key)
 ```
 
 After that you can deliver_now!, example below:
@@ -120,7 +126,7 @@ config.action_mailbox.ingress = :resend
 
 ```ruby
 # config/initializers/resend.rb
-Resend.api_key = "re_123456"
+Resend.api_key = ENV["RESEND_API_KEY"]
 ```
 
 Resend delivers inbound emails as `email.received` webhooks. Create a webhook in the [Resend dashboard](https://resend.com/webhooks) (or via `Resend::Webhooks.create`) subscribed to the `email.received` event and pointed at your app:
