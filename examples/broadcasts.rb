@@ -55,7 +55,7 @@ send_params = {
 sent_broadcast = Resend::Broadcasts.send(send_params)
 puts "sent broadcast: #{sent_broadcast[:id]}"
 
-broadcasts = Resend::Broadcasts.list
+broadcasts = Resend::Broadcasts.list({ limit: 10 })
 puts broadcasts
 
 # Example with pagination - only demonstrate if has_more is true

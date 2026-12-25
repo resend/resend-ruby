@@ -15,7 +15,7 @@ def create
 end
 
 def list
-  keys = Resend::ApiKeys.list
+  keys = Resend::ApiKeys.list({ limit: 10 })
   puts keys
 end
 
