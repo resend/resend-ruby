@@ -163,7 +163,7 @@ module Resend
     #
     def get_scheduled_at(mail)
       params = {}
-      params[:scheduled_at] = mail[:scheduled_at].unparsed_value if mail[:scheduled_at].present?
+      params[:scheduled_at] = mail[:scheduled_at].unparsed_value if mail[:scheduled_at]&.unparsed_value.present?
       params
     end
 
